@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "2",
+  "owner": "N6REJ",
+  "repo": "Bears-HP-Alarm",
+  "visibility": "public",
+  "generatedAt": "2026-12-30T09:47:03.042Z",
+  "stats": {
+    "total": 0,
+    "day": 0,
+    "week": 0,
+    "month": 0,
+    "year": 0
+  },
+  "partial": {
+    "day": true,
+    "week": true,
+    "month": true,
+    "year": true
+  },
+  "periods": {
+    "day": {
+      "start": "2026-12-30",
+      "end": "2026-12-30",
+      "label": "2026-12-30"
+    },
+    "week": {
+      "start": "2026-12-28",
+      "end": "2027-01-03",
+      "label": "2026-W53"
+    },
+    "month": {
+      "start": "2026-12-01",
+      "end": "2026-12-31",
+      "label": "Dec 2026"
+    },
+    "year": {
+      "start": "2026-01-01",
+      "end": "2026-12-31",
+      "label": "2026"
+    }
+  },
+  "snapshots": {
+    "windowDays": 365,
+    "count": 1,
+    "firstDate": "2026-12-30",
+    "lastDate": "2026-12-30",
+    "series": {
+      "2026-12-30": 0
+    }
+  },
+  "profile": {
+    "defaultMode": "daily",
+    "hourlyEnabled": false
+  }
+}
