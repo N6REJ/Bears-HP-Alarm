@@ -159,7 +159,6 @@ local function CreatePanel()
         panel:Hide()
     end)
 
-    panel:SetScript("OnShow", Refresh)
 end
 
 function addonTable.OpenOptions()
@@ -170,4 +169,9 @@ function addonTable.OpenOptions()
         CreatePanel()
     end
     panel:Show()
+    local ok, err = pcall(Refresh)
+    if not ok then
+        DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Bears HP Alarm options error:|r " .. tostring(err))
+        addonTable.DebugLog("options error: %s", tostring(err))
+    end
 end
