@@ -7,6 +7,13 @@ local enabledCheck, flashCheck, minimapCheck
 local thresholdSlider, thresholdText
 local refreshing = false
 
+-- Textures use the same file IDs as Bears Greeter's checkbox, which displays
+-- correctly on Forever. The stock UICheckButtonTemplate does not show a check.
+local function SetCheck(cb, value)
+    cb.checked = value and true or false
+    cb.check:SetShown(cb.checked)
+end
+
 local function SetThreshold(value)
     local db = addonTable.db
     value = math.min(addonTable.THRESHOLD_MAX, math.max(addonTable.THRESHOLD_MIN, math.floor(value + 0.5)))
@@ -17,29 +24,44 @@ end
 local function Refresh()
     local db = addonTable.db
     refreshing = true
-    enabledCheck:SetChecked(db.enabled)
-    flashCheck:SetChecked(db.screenFlash)
-    minimapCheck:SetChecked(not db.minimap.hide)
+    SetCheck(enabledCheck, db.enabled)
+    SetCheck(flashCheck, db.screenFlash)
+    SetCheck(minimapCheck, not db.minimap.hide)
     thresholdSlider:SetValue(addonTable.GetThreshold())
     thresholdText:SetText("Alarm at or below: " .. addonTable.GetThreshold() .. "%")
     refreshing = false
 end
 
 local function CreateCheckbox(parent, label, x, y, onChange)
-    local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+    local cb = CreateFrame("Button", nil, parent)
+    cb:SetSize(24, 24)
     cb:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+
+    local box = cb:CreateTexture(nil, "ARTWORK")
+    box:SetAllPoints()
+    box:SetTexture(130755) -- Interface\Buttons\UI-CheckBox-Up
+
+    local check = cb:CreateTexture(nil, "OVERLAY")
+    check:SetAllPoints()
+    check:SetTexture(130751) -- Interface\Buttons\UI-CheckBox-Check
+    cb.check = check
+
+    local highlight = cb:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetAllPoints()
+    highlight:SetTexture(130753) -- Interface\Buttons\UI-CheckBox-Highlight
+    highlight:SetBlendMode("ADD")
+
+    local text = cb:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    text:SetPoint("LEFT", cb, "RIGHT", 4, 0)
+    text:SetText(label)
+
     cb:SetScript("OnClick", function(self)
+        SetCheck(self, not self.checked)
         if not refreshing then
-            onChange(self:GetChecked() and true or false)
+            onChange(self.checked)
         end
     end)
-    local text = cb.Text or _G[cb:GetName() or ""]
-    if not text then
-        text = cb:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
-        cb.Text = text
-    end
-    cb.Text:SetText(label)
+    SetCheck(cb, false)
     return cb
 end
 
