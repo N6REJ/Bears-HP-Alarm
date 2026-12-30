@@ -1,6 +1,13 @@
 # Bears-HP-Alarm
 
-[![WoW Version](https://img.shields.io/badge/WoW-Forever-darkgreen)](https://worldofwarcraft.blizzard.com/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![GitHub](https://img.shields.io/badge/GitHub-Source-blue?logo=github)](https://github.com/N6REJ/Bears-HP-Alarm) [![CurseForge Project](https://img.shields.io/badge/CurseForge-Project%20Page-orange?logo=curseforge)](https://www.curseforge.com/wow/addons/bears-hp-alarm) [![CurseForge Downloads](https://img.shields.io/curseforge/dt/1919128?logo=curseforge&label=CurseForge%20Downloads)](https://www.curseforge.com/wow/addons/bears-hp-alarm) [![CurseForge Version](https://img.shields.io/curseforge/v/1919128?logo=curseforge&label=CurseForge%20Version)](https://www.curseforge.com/wow/addons/bears-hp-alarm)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+![Size](https://img.shields.io/github/repo-size/N6REJ/Bears-HP-Alarm)
+[![Build Curse Release](https://github.com/N6REJ/Bears-HP-Alarm/actions/workflows/release.yml/badge.svg)](https://github.com/N6REJ/Bears-HP-Alarm/actions/workflows/release.yml)
+[![GitHub release](https://img.shields.io/github/release/N6REJ/Bears-HP-Alarm.svg)](https://GitHub.com/N6REJ/Bears-HP-Alarm/releases/)
+
+![Supports](https://img.shields.io/badge/Supports-Forever-0B68D7)
+![1.60.1](https://img.shields.io/badge/Ready_for-1.60.1-darkgreen)
+[![curse](https://img.shields.io/badge/Curseforge_Project_ID:-1919128-purple)](https://www.curseforge.com/wow/addons/bears-hp-alarm)
 
 A low HP warning for World of Warcraft. In combat, the screen pulses red when your health drops to a set percentage. The default is 30%.
 
