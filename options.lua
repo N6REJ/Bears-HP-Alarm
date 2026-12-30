@@ -3,7 +3,7 @@ local addonName, addonTable = ...
 local PANEL_NAME = "BearsHPAlarmOptionsFrame"
 
 local panel
-local enabledCheck, flashCheck, minimapCheck
+local enabledCheck, minimapCheck
 local thresholdSlider, thresholdText
 local refreshing = false
 
@@ -25,7 +25,6 @@ local function Refresh()
     local db = addonTable.db
     refreshing = true
     SetCheck(enabledCheck, db.enabled)
-    SetCheck(flashCheck, db.screenFlash)
     SetCheck(minimapCheck, not db.minimap.hide)
     thresholdSlider:SetValue(addonTable.GetThreshold())
     thresholdText:SetText("Alarm at or below: " .. addonTable.GetThreshold() .. "%")
@@ -135,11 +134,7 @@ local function CreatePanel()
     thresholdSlider = CreateThresholdSlider(panel)
     thresholdSlider:SetPoint("TOPLEFT", panel, "TOPLEFT", 28, -112)
 
-    flashCheck = CreateCheckbox(panel, "Screen flash", 24, -150, function(value)
-        addonTable.db.screenFlash = value
-    end)
-
-    minimapCheck = CreateCheckbox(panel, "Show minimap button", 24, -176, function(value)
+    minimapCheck = CreateCheckbox(panel, "Show minimap button", 24, -150, function(value)
         addonTable.SetMinimapShown(value)
     end)
 

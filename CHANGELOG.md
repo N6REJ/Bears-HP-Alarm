@@ -1,5 +1,9 @@
 # Bears HP Alarm
 
+## Unreleased
+
+- chore: removed the Screen flash option. The vignette is always on in combat, and the enable toggle turns the whole alarm on or off.
+
 ## 2026.12.30.3
 
 - feat: the red tint is a soft radial vignette around the edges of the screen, so the middle stays clear. It pulses in combat.

@@ -8,7 +8,7 @@ A low HP warning for World of Warcraft. In combat, the screen pulses red when yo
 
 - A pulsing red vignette around the edges of the screen while you are in combat and your health is at or below the threshold. The middle of the screen stays clear.
 - Threshold slider from 10% to 50%, default 30%.
-- Options panel with an enable toggle, a screen flash toggle, a minimap button toggle, a Test flash button, and a debug log.
+- Options panel with an enable toggle, a minimap button toggle, a Test flash button, and a debug log.
 - Movable minimap button: left-click opens options, right-click turns the alarm on or off, and drag moves it around the minimap.
 - No dependencies. Uses only Blizzard APIs.
 

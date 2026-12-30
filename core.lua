@@ -3,7 +3,6 @@ local addonName, addonTable = ...
 local DEFAULTS = {
     enabled = true,
     threshold = 30,
-    screenFlash = true,
     minimap = { hide = false, minimapButtonAngle = 225 },
 }
 
@@ -155,10 +154,9 @@ local function EnsureFlashFrame()
     return flashFrame
 end
 
--- Sets the tint from the current health. Only runs in combat, and only when
--- the screen flash option is on.
+-- Sets the tint from the current health. Only runs in combat.
 local function RefreshFlash()
-    if not db.screenFlash or not InCombat() then
+    if not InCombat() then
         if flashFrame then
             flashFrame:SetAlpha(0)
         end
@@ -400,8 +398,8 @@ local function ToggleDebugWindow()
     debugWindow:Show()
     local version, build, _, tocVersion = GetBuildInfo()
     DebugLog("window opened: client=%s build=%s toc=%s", tostring(version), tostring(build), tostring(tocVersion))
-    DebugLog("state: enabled=%s threshold=%s flash=%s minimapHidden=%s inCombat=%s",
-        tostring(db.enabled), tostring(GetThreshold()), tostring(db.screenFlash), tostring(db.minimap.hide), tostring(InCombat()))
+    DebugLog("state: enabled=%s threshold=%s minimapHidden=%s inCombat=%s",
+        tostring(db.enabled), tostring(GetThreshold()), tostring(db.minimap.hide), tostring(InCombat()))
     DebugLog("api: issecretvalue=%s UnitHealthPercent=%s CurveConstants=%s",
         tostring(issecretvalue ~= nil), tostring(UnitHealthPercent ~= nil), tostring(CurveConstants ~= nil))
     DebugLog("cvars: addonCombatRestrictionsForced=%s addonChatRestrictionsForced=%s addonEncounterRestrictionsForced=%s",
