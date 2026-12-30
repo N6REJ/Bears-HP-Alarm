@@ -9,31 +9,24 @@ local DEFAULTS = {
 
 local THRESHOLD_MIN = 10
 local THRESHOLD_MAX = 50
--- After the alarm fires, health must rise this many percent above the
--- threshold before it can fire again. This stops it repeating while health
--- hovers around the threshold.
-local REARM_MARGIN = 5
 
-local SOUND_FILE = "Interface\\AddOns\\" .. addonName .. "\\Media\\low-hp.mp3"
 local ICON_FILE = "Interface\\AddOns\\" .. addonName .. "\\Media\\hp-alarm-icon.tga"
 
-local FLASH_DURATION = 1.5
 local FLASH_PEAK_ALPHA = 0.45
-local FLASH_PULSES = 3
+local FLASH_TEST_DURATION = 3
 
 local DEBUG_MAX_LINES = 300
 
 local db
-local alerted = false
 local healthTracking = false
 local eventFrame
 local flashFrame
-local flashElapsed = 0
 local minimapButton
 local debugWindow
 local debugLines = {}
 -- Debug logging only runs while the debug window is open.
 local debugEnabled = false
+local curves = {}
 
 local function Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Bears HP Alarm:|r " .. msg)
@@ -87,71 +80,112 @@ local function InCombat()
     return InCombatLockdown() or UnitAffectingCombat("player")
 end
 
-local function CreateFlashFrame()
-    local frame = CreateFrame("Frame", "BearsHPAlarmFlashFrame", UIParent)
-    frame:SetAllPoints(UIParent)
-    frame:SetFrameStrata("FULLSCREEN_DIALOG")
-    frame:EnableMouse(false)
-    local tex = frame:CreateTexture(nil, "BACKGROUND")
-    tex:SetAllPoints()
-    tex:SetTexture("Interface\\Buttons\\WHITE8X8")
-    tex:SetVertexColor(1, 0, 0)
-    frame:SetAlpha(0)
-    frame:Hide()
-    frame:SetScript("OnUpdate", function(self, elapsed)
-        flashElapsed = flashElapsed + elapsed
-        if flashElapsed >= FLASH_DURATION then
-            self:Hide()
-            return
-        end
-        local t = flashElapsed / FLASH_DURATION
-        self:SetAlpha(FLASH_PEAK_ALPHA * (1 - t) * math.abs(math.sin(t * math.pi * FLASH_PULSES)))
+-- Step curve over health as a 0-1 fraction: the value applies below the
+-- threshold and 0 at or above it. The game evaluates it, so the result can
+-- stay secret and still be passed to SetAlpha.
+local function GetStepCurve(key, value)
+    local threshold = GetThreshold()
+    local cached = curves[key]
+    if cached and cached.threshold == threshold then
+        return cached.curve
+    end
+    if not (C_CurveUtil and C_CurveUtil.CreateCurve and Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step) then
+        return nil
+    end
+    local ok, curve = pcall(function()
+        local c = C_CurveUtil.CreateCurve()
+        c:SetType(Enum.LuaCurveType.Step)
+        c:AddPoint(0, value)
+        c:AddPoint(threshold / 100, 0)
+        return c
     end)
-    return frame
-end
-
-local function FlashScreen()
-    if not db.screenFlash then
-        return
+    if not ok then
+        DebugLog("curve build failed: %s", tostring(curve))
+        return nil
     end
-    flashFrame = flashFrame or CreateFlashFrame()
-    flashElapsed = 0
-    flashFrame:Show()
+    curves[key] = { threshold = threshold, curve = curve }
+    return curve
 end
 
-local function TriggerAlarm()
-    local willPlay = PlaySoundFile(SOUND_FILE, "Master")
-    FlashScreen()
-    DebugLog("alarm: sound willPlay=%s flash=%s", tostring(willPlay), tostring(db.screenFlash))
-end
-
--- Forever returns plain health values in combat, so they are read directly.
--- Retail makes UnitHealth and UnitHealthMax secret in combat; in that case
--- UnitHealthPercent with ScaleTo100 still returns a readable 0-100 value.
-local function GetHealthPercent()
+-- Plain health reads work on some clients. Returns nil when health is secret,
+-- which is always the case on Forever in combat.
+local function ReadPlainPercent()
     local current, maximum = UnitHealth("player"), UnitHealthMax("player")
-    local secret = IsSecret(current) or IsSecret(maximum)
-    if debugEnabled then
-        DebugLog("health read: current=%s max=%s secret=%s", Describe(current), Describe(maximum), tostring(secret))
-    end
-    if secret then
-        if UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
-            local ok, pct = pcall(UnitHealthPercent, "player", false, CurveConstants.ScaleTo100)
-            if debugEnabled then
-                DebugLog("curve path: ok=%s pct=%s", tostring(ok), Describe(pct))
-            end
-            if ok and type(pct) == "number" and not IsSecret(pct) then
-                return pct
-            end
-        elseif debugEnabled then
-            DebugLog("curve path unavailable: UnitHealthPercent=%s CurveConstants=%s", tostring(UnitHealthPercent ~= nil), tostring(CurveConstants ~= nil))
-        end
+    if IsSecret(current) or IsSecret(maximum) then
         return nil
     end
     if type(current) ~= "number" or type(maximum) ~= "number" or maximum <= 0 then
         return nil
     end
     return current / maximum * 100
+end
+
+-- Full-screen red tint. The outer frame's alpha is set by the health check;
+-- the inner texture pulses with an engine animation, so the pulse runs
+-- without any Lua work per frame.
+local function EnsureFlashFrame()
+    if flashFrame then
+        return flashFrame
+    end
+    flashFrame = CreateFrame("Frame", "BearsHPAlarmFlashFrame", UIParent)
+    flashFrame:SetAllPoints(UIParent)
+    flashFrame:SetFrameStrata("FULLSCREEN_DIALOG")
+    flashFrame:EnableMouse(false)
+    flashFrame:SetAlpha(0)
+    flashFrame:Show()
+
+    local pulse = CreateFrame("Frame", nil, flashFrame)
+    pulse:SetAllPoints(flashFrame)
+    local tex = pulse:CreateTexture(nil, "BACKGROUND")
+    tex:SetAllPoints()
+    tex:SetTexture("Interface\\Buttons\\WHITE8X8")
+    tex:SetVertexColor(1, 0, 0)
+
+    local group = pulse:CreateAnimationGroup()
+    local fade = group:CreateAnimation("Alpha")
+    fade:SetFromAlpha(0.35)
+    fade:SetToAlpha(1)
+    fade:SetDuration(0.8)
+    fade:SetSmoothing("IN_OUT")
+    group:SetLooping("BOUNCE")
+    group:Play()
+    return flashFrame
+end
+
+-- Sets the tint from the current health. Only runs in combat, and only when
+-- the screen flash option is on.
+local function RefreshFlash()
+    if not db.screenFlash or not InCombat() then
+        if flashFrame then
+            flashFrame:SetAlpha(0)
+        end
+        return
+    end
+    local frame = EnsureFlashFrame()
+    local pct = ReadPlainPercent()
+    if pct then
+        local threshold = GetThreshold()
+        frame:SetAlpha(pct <= threshold and FLASH_PEAK_ALPHA or 0)
+        DebugLog("check: pct=%.1f threshold=%s", pct, tostring(threshold))
+        return
+    end
+    local curve = GetStepCurve("flash", FLASH_PEAK_ALPHA)
+    if not curve or not UnitHealthPercent then
+        return
+    end
+    local ok, err = pcall(function()
+        frame:SetAlpha(UnitHealthPercent("player", false, curve))
+    end)
+    if not ok then
+        DebugLog("curve flash error: %s", tostring(err))
+    end
+end
+
+local function TestFlash()
+    local frame = EnsureFlashFrame()
+    frame:SetAlpha(FLASH_PEAK_ALPHA)
+    DebugLog("test flash for %d seconds", FLASH_TEST_DURATION)
+    C_Timer.After(FLASH_TEST_DURATION, RefreshFlash)
 end
 
 local function CheckHealth()
@@ -161,22 +195,7 @@ local function CheckHealth()
         end
         return
     end
-    local pct = GetHealthPercent()
-    local threshold = GetThreshold()
-    if debugEnabled then
-        DebugLog("check: pct=%s threshold=%s alerted=%s", Describe(pct), tostring(threshold), tostring(alerted))
-    end
-    if not pct then
-        return
-    end
-    if pct <= threshold then
-        if not alerted then
-            alerted = true
-            TriggerAlarm()
-        end
-    elseif pct > threshold + REARM_MARGIN then
-        alerted = false
-    end
+    RefreshFlash()
 end
 
 -- Health events are only registered while in combat, so the addon does no
@@ -193,7 +212,9 @@ local function StartHealthTracking()
 end
 
 local function StopHealthTracking()
-    alerted = false
+    if flashFrame then
+        flashFrame:SetAlpha(0)
+    end
     if not healthTracking then
         return
     end
@@ -307,14 +328,23 @@ end
 local function CreateDebugWindow()
     local f = CreateFrame("Frame", "BearsHPAlarmDebugFrame", UIParent, "BackdropTemplate")
     f:SetSize(560, 360)
-    f:SetPoint("CENTER")
+    local pos = db.debugWindowPos
+    if pos then
+        f:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
+    else
+        f:SetPoint("CENTER")
+    end
     f:SetFrameStrata("DIALOG")
     f:SetMovable(true)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, relPoint, x, y = self:GetPoint()
+        db.debugWindowPos = { point = point, relPoint = relPoint, x = x, y = y }
+    end)
     f:SetBackdrop({
         bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
         edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
@@ -369,8 +399,11 @@ local function ToggleDebugWindow()
     DebugLog("window opened: client=%s build=%s toc=%s", tostring(version), tostring(build), tostring(tocVersion))
     DebugLog("state: enabled=%s threshold=%s flash=%s minimapHidden=%s inCombat=%s",
         tostring(db.enabled), tostring(GetThreshold()), tostring(db.screenFlash), tostring(db.minimap.hide), tostring(InCombat()))
-    DebugLog("api: issecretvalue=%s UnitHealthPercent=%s CurveConstants=%s PlaySoundFile=%s",
-        tostring(issecretvalue ~= nil), tostring(UnitHealthPercent ~= nil), tostring(CurveConstants ~= nil), tostring(PlaySoundFile ~= nil))
+    DebugLog("api: issecretvalue=%s UnitHealthPercent=%s CurveConstants=%s",
+        tostring(issecretvalue ~= nil), tostring(UnitHealthPercent ~= nil), tostring(CurveConstants ~= nil))
+    DebugLog("cvars: addonCombatRestrictionsForced=%s addonChatRestrictionsForced=%s addonEncounterRestrictionsForced=%s",
+        tostring(GetCVar("addonCombatRestrictionsForced")), tostring(GetCVar("addonChatRestrictionsForced")), tostring(GetCVar("addonEncounterRestrictionsForced")))
+    DebugLog("curve support: C_CurveUtil=%s Step=%s", tostring(C_CurveUtil ~= nil), tostring(Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step ~= nil))
 end
 
 local function ClearDebugLog()
@@ -385,7 +418,7 @@ local function HandleSlash(input)
     if input == "" then
         addonTable.OpenOptions()
     elseif input == "test" then
-        TriggerAlarm()
+        TestFlash()
     elseif input == "toggle" then
         SetEnabled(not db.enabled)
         Print(db.enabled and "Low HP alarm enabled." or "Low HP alarm disabled.")
@@ -402,7 +435,7 @@ SLASH_BEARSHPALARM1 = "/hpalarm"
 SLASH_BEARSHPALARM2 = "/hpa"
 SlashCmdList["BEARSHPALARM"] = HandleSlash
 
-addonTable.TestAlarm = TriggerAlarm
+addonTable.TestFlash = TestFlash
 addonTable.SetEnabled = SetEnabled
 addonTable.SetMinimapShown = function(shown)
     db.minimap.hide = not shown

@@ -1,7 +1,7 @@
 ## Interface: 120105, 16001
-## Version: 2026.12.30
+## Version: 2026.12.30.2
 ## Title: Bears HP Alarm
-## Notes: Plays an alarm in combat when your health drops below a set percentage.
+## Notes: Flashes the screen red in combat when your health drops below a set percentage.
 ## Author: Bear (N6REJ)
 ## IconTexture: Interface\AddOns\Bears_HP_Alarm\Media\hp-alarm-icon.tga
 ## SavedVariables: BearsHPAlarmDB
