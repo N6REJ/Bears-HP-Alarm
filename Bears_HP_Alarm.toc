@@ -1,0 +1,22 @@
+## Interface: 120105, 16001
+## Version: 2026.12.30
+## Title: Bears HP Alarm
+## Notes: Plays an alarm in combat when your health drops below a set percentage.
+## Author: Bear (N6REJ)
+## IconTexture: Interface\AddOns\Bears_HP_Alarm\Media\hp-alarm-icon.tga
+## SavedVariables: BearsHPAlarmDB
+## X-License: MIT License
+## X-Curse-Project-ID: 1919128
+## DefaultState: enabled
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
+Libs\AceAddon-3.0\AceAddon-3.0.xml
+Libs\AceEvent-3.0\AceEvent-3.0.xml
+Libs\AceConsole-3.0\AceConsole-3.0.xml
+Libs\AceDB-3.0\AceDB-3.0.xml
+Libs\AceGUI-3.0\AceGUI-3.0.xml
+Libs\AceConfig-3.0\AceConfig-3.0.xml
+
+core.lua
+options.lua
