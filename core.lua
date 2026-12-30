@@ -14,6 +14,9 @@ local ICON_FILE = "Interface\\AddOns\\" .. addonName .. "\\Media\\hp-alarm-icon.
 
 local FLASH_PEAK_ALPHA = 0.45
 local FLASH_TEST_DURATION = 3
+local VIGNETTE_STEPS = 6
+local VIGNETTE_SIDE = 0.18
+local VIGNETTE_TOP = 0.2
 
 local DEBUG_MAX_LINES = 300
 
@@ -137,30 +140,34 @@ local function EnsureFlashFrame()
     local pulse = CreateFrame("Frame", nil, flashFrame)
     pulse:SetAllPoints(flashFrame)
 
-    -- Four edge strips, each a red gradient fading from the screen edge to clear
-    -- inward, so the middle of the screen stays untinted.
-    local sideWidth = UIParent:GetWidth() * 0.18
-    local edgeHeight = UIParent:GetHeight() * 0.2
-    local function Edge(anchorA, anchorB, size, isWidth, orientation, minAlpha, maxAlpha)
+    -- Stepped vignette: concentric bands of solid red, outer bands strongest,
+    -- inner bands fainter. Nothing is drawn in the middle, so it stays clear.
+    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+    local function Strip(anchorA, ax, ay, anchorB, bx, by, w, h, alpha)
         local tex = pulse:CreateTexture(nil, "BACKGROUND")
         tex:SetTexture("Interface\\Buttons\\WHITE8X8")
-        tex:SetPoint(anchorA)
-        tex:SetPoint(anchorB)
-        if isWidth then
-            tex:SetWidth(size)
-        else
-            tex:SetHeight(size)
+        tex:SetVertexColor(1, 0, 0)
+        tex:SetAlpha(alpha)
+        tex:SetPoint(anchorA, pulse, anchorA, ax, ay)
+        tex:SetPoint(anchorB, pulse, anchorB, bx, by)
+        if w then
+            tex:SetWidth(w)
         end
-        if tex.SetGradientAlpha then
-            tex:SetGradientAlpha(orientation, 1, 0, 0, minAlpha, 1, 0, 0, maxAlpha)
-        elseif tex.SetGradient and CreateColor then
-            tex:SetGradient(orientation, CreateColor(1, 0, 0, minAlpha), CreateColor(1, 0, 0, maxAlpha))
+        if h then
+            tex:SetHeight(h)
         end
     end
-    Edge("TOPLEFT", "TOPRIGHT", edgeHeight, false, "VERTICAL", 0, 1)
-    Edge("BOTTOMLEFT", "BOTTOMRIGHT", edgeHeight, false, "VERTICAL", 1, 0)
-    Edge("TOPLEFT", "BOTTOMLEFT", sideWidth, true, "HORIZONTAL", 1, 0)
-    Edge("TOPRIGHT", "BOTTOMRIGHT", sideWidth, true, "HORIZONTAL", 0, 1)
+    for i = 1, VIGNETTE_STEPS do
+        local outerX = width * VIGNETTE_SIDE * (i - 1) / VIGNETTE_STEPS
+        local innerX = width * VIGNETTE_SIDE * i / VIGNETTE_STEPS
+        local outerY = height * VIGNETTE_TOP * (i - 1) / VIGNETTE_STEPS
+        local innerY = height * VIGNETTE_TOP * i / VIGNETTE_STEPS
+        local alpha = (VIGNETTE_STEPS - i + 1) / VIGNETTE_STEPS
+        Strip("TOPLEFT", 0, -outerY, "TOPRIGHT", 0, -outerY, nil, innerY - outerY, alpha)
+        Strip("BOTTOMLEFT", 0, outerY, "BOTTOMRIGHT", 0, outerY, nil, innerY - outerY, alpha)
+        Strip("TOPLEFT", outerX, 0, "BOTTOMLEFT", outerX, 0, innerX - outerX, nil, alpha)
+        Strip("TOPRIGHT", -outerX, 0, "BOTTOMRIGHT", -outerX, 0, innerX - outerX, nil, alpha)
+    end
 
     local group = pulse:CreateAnimationGroup()
     local fade = group:CreateAnimation("Alpha")
