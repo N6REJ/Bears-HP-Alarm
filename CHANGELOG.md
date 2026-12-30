@@ -1,6 +1,6 @@
 # Bears HP Alarm
 
-## Unreleased
+## 2026.12.30.4
 
 - chore: removed the Screen flash option. The vignette is always on in combat, and the enable toggle turns the whole alarm on or off.
 

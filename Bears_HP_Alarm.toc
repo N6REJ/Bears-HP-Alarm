@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Version: 2026.12.30.3
+## Version: 2026.12.30.4
 ## Title: Bears HP Alarm
 ## Notes: Flashes the screen red in combat when your health drops below a set percentage.
 ## Author: Bear (N6REJ)
