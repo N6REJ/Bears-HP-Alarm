@@ -16,6 +16,3 @@ Thumbs.db
 
 # Local game AddOns junction
 /AddOns/
-
-# Ace3 external libraries (fetched by the packager at release time)
-/Libs/

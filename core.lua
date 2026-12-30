@@ -1,37 +1,61 @@
 local addonName, addonTable = ...
 
-local AceAddon = LibStub("AceAddon-3.0")
-
-local addon = AceAddon:NewAddon(addonName, "AceConsole-3.0", "AceEvent-3.0")
-
-local db
-
-local defaults = {
-    profile = {
-        enabled = true,
-        threshold = 30,
-        screenFlash = true,
-        minimap = { hide = false, minimapButtonAngle = 225 },
-    },
+local DEFAULTS = {
+    enabled = true,
+    threshold = 30,
+    screenFlash = true,
+    minimap = { hide = false, minimapButtonAngle = 225 },
 }
 
 local THRESHOLD_MIN = 10
 local THRESHOLD_MAX = 50
-local SOUND_FILE = "Interface\\AddOns\\" .. addonName .. "\\Media\\low-hp.mp3"
-local ICON_FILE = "Interface\\AddOns\\" .. addonName .. "\\Media\\hp-alarm-icon.tga"
 -- After the alarm fires, health must rise this many percent above the
 -- threshold before it can fire again. This stops it repeating while health
 -- hovers around the threshold.
 local REARM_MARGIN = 5
 
+local SOUND_FILE = "Interface\\AddOns\\" .. addonName .. "\\Media\\low-hp.mp3"
+local ICON_FILE = "Interface\\AddOns\\" .. addonName .. "\\Media\\hp-alarm-icon.tga"
+
 local FLASH_DURATION = 1.5
 local FLASH_PEAK_ALPHA = 0.45
 local FLASH_PULSES = 3
 
+local db
 local alerted = false
-local healthFrame
+local healthTracking = false
+local eventFrame
 local flashFrame
 local flashElapsed = 0
+local minimapButton
+
+local function Print(msg)
+    DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Bears HP Alarm:|r " .. msg)
+end
+
+local function ApplyDefaults(target, defaults)
+    for key, value in pairs(defaults) do
+        if target[key] == nil then
+            if type(value) == "table" then
+                target[key] = {}
+                ApplyDefaults(target[key], value)
+            else
+                target[key] = value
+            end
+        elseif type(value) == "table" and type(target[key]) == "table" then
+            ApplyDefaults(target[key], value)
+        end
+    end
+end
+
+local function GetThreshold()
+    local value = tonumber(db.threshold) or DEFAULTS.threshold
+    return math.min(THRESHOLD_MAX, math.max(THRESHOLD_MIN, value))
+end
+
+local function InCombat()
+    return InCombatLockdown() or UnitAffectingCombat("player")
+end
 
 local function PlayAlarm()
     PlaySoundFile(SOUND_FILE, "Master")
@@ -61,7 +85,7 @@ local function CreateFlashFrame()
 end
 
 local function FlashScreen()
-    if not db.profile.screenFlash then
+    if not db.screenFlash then
         return
     end
     flashFrame = flashFrame or CreateFlashFrame()
@@ -72,10 +96,6 @@ end
 local function TriggerAlarm()
     PlayAlarm()
     FlashScreen()
-end
-
-local function InCombat()
-    return InCombatLockdown() or UnitAffectingCombat("player")
 end
 
 -- Forever returns plain health values in combat, so they are read directly.
@@ -99,14 +119,14 @@ local function GetHealthPercent()
 end
 
 local function CheckHealth()
-    if not db or not db.profile.enabled or not InCombat() then
+    if not db.enabled or not InCombat() then
         return
     end
     local pct = GetHealthPercent()
     if not pct then
         return
     end
-    local threshold = math.min(THRESHOLD_MAX, math.max(THRESHOLD_MIN, db.profile.threshold or 30))
+    local threshold = GetThreshold()
     if pct <= threshold then
         if not alerted then
             alerted = true
@@ -117,63 +137,78 @@ local function CheckHealth()
     end
 end
 
-function addon:PLAYER_REGEN_DISABLED()
-    -- Entering combat while already low should alarm right away.
+-- Health events are only registered while in combat, so the addon does no
+-- work outside combat.
+local function StartHealthTracking()
+    if healthTracking or not db.enabled then
+        return
+    end
+    healthTracking = true
+    eventFrame:RegisterUnitEvent("UNIT_HEALTH", "player")
+    eventFrame:RegisterUnitEvent("UNIT_MAXHEALTH", "player")
     CheckHealth()
 end
 
-function addon:PLAYER_REGEN_ENABLED()
+local function StopHealthTracking()
     alerted = false
+    if not healthTracking then
+        return
+    end
+    healthTracking = false
+    eventFrame:UnregisterEvent("UNIT_HEALTH")
+    eventFrame:UnregisterEvent("UNIT_MAXHEALTH")
 end
 
-function addon:TestAlarm()
-    TriggerAlarm()
-end
-
-function addon:ToggleEnabled()
-    db.profile.enabled = not db.profile.enabled
-    if db.profile.enabled then
-        addon:Print("Low HP alarm enabled.")
+local function SetEnabled(value)
+    db.enabled = value and true or false
+    if db.enabled and InCombat() then
+        StartHealthTracking()
     else
-        addon:Print("Low HP alarm disabled.")
+        StopHealthTracking()
     end
 end
 
-function addon:UpdateMinimapButtonPosition(button)
-    button = button or self.minimapButton
-    if not button or not _G.Minimap then
+local function UpdateMinimapButtonPosition(button)
+    button = button or minimapButton
+    if not button or not Minimap then
         return
     end
-    local radius = _G.Minimap:GetWidth() / 2 + 4
-    local angle = math.rad(db.profile.minimap.minimapButtonAngle or 225)
+    local radius = Minimap:GetWidth() / 2 + 4
+    local angle = math.rad(db.minimap.minimapButtonAngle or 225)
     button:ClearAllPoints()
-    button:SetPoint("CENTER", _G.Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
+    button:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
 end
 
-function addon:CreateMinimapButton()
-    if self.minimapButton or not _G.Minimap then
+local function UpdateMinimapButton()
+    if minimapButton then
+        minimapButton:SetShown(not db.minimap.hide)
+    end
+end
+
+local function CreateMinimapButton()
+    if minimapButton or not Minimap then
         return
     end
 
-    local button = CreateFrame("Button", "BearsHPAlarmMinimapButton", _G.Minimap)
+    local button = CreateFrame("Button", "BearsHPAlarmMinimapButton", Minimap)
     button:SetSize(32, 32)
     button:SetFrameStrata("MEDIUM")
-    button:SetFrameLevel(_G.Minimap:GetFrameLevel() + 5)
+    button:SetFrameLevel(Minimap:GetFrameLevel() + 5)
     button:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
     button:SetMovable(true)
     button:SetClampedToScreen(true)
     button:RegisterForDrag("LeftButton")
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
-    self:UpdateMinimapButtonPosition(button)
+    UpdateMinimapButtonPosition(button)
 
     local function UpdateAngleFromCursor()
-        local scale = _G.Minimap:GetEffectiveScale()
-        local mapX, mapY = _G.Minimap:GetCenter()
+        local scale = Minimap:GetEffectiveScale()
+        local mapX, mapY = Minimap:GetCenter()
         local cursorX, cursorY = GetCursorPosition()
         cursorX, cursorY = cursorX / scale, cursorY / scale
-        db.profile.minimap.minimapButtonAngle = math.deg(math.atan2(cursorY - mapY, cursorX - mapX))
-        addon:UpdateMinimapButtonPosition(button)
+        db.minimap.minimapButtonAngle = math.deg(math.atan2(cursorY - mapY, cursorX - mapX))
+        UpdateMinimapButtonPosition(button)
     end
 
     button:SetScript("OnDragStart", function(buttonFrame)
@@ -213,61 +248,68 @@ function addon:CreateMinimapButton()
     button:SetScript("OnLeave", GameTooltip_Hide)
     button:SetScript("OnClick", function(_, mouseButton)
         if mouseButton == "LeftButton" then
-            if addon.OpenOptionsDialog then
-                addon.OpenOptionsDialog()
-            end
+            addonTable.OpenOptions()
         elseif mouseButton == "RightButton" then
-            addon:ToggleEnabled()
+            SetEnabled(not db.enabled)
+            Print(db.enabled and "Low HP alarm enabled." or "Low HP alarm disabled.")
         end
     end)
 
-    button:SetShown(not db.profile.minimap.hide)
-    self.minimapButton = button
+    button:SetShown(not db.minimap.hide)
+    minimapButton = button
 end
 
-function addon:UpdateMinimapButton()
-    if self.minimapButton then
-        self.minimapButton:SetShown(not db.profile.minimap.hide)
-    end
-end
-
-function addon:OnInitialize()
-    db = LibStub("AceDB-3.0"):New("BearsHPAlarmDB", defaults, true)
-    addon.db = db
-    addonTable.RegisterOptions(addon)
-end
-
-function addon:OnEnable()
-    self:CreateMinimapButton()
-    healthFrame = healthFrame or CreateFrame("Frame")
-    healthFrame:RegisterUnitEvent("UNIT_HEALTH", "player")
-    healthFrame:RegisterUnitEvent("UNIT_MAXHEALTH", "player")
-    healthFrame:SetScript("OnEvent", CheckHealth)
-    self:RegisterEvent("PLAYER_REGEN_DISABLED")
-    self:RegisterEvent("PLAYER_REGEN_ENABLED")
-end
-
-function addon:OnDisable()
-    if healthFrame then
-        healthFrame:UnregisterAllEvents()
-        healthFrame:SetScript("OnEvent", nil)
-    end
-end
-
-local function handleSlash(input)
-    input = (input or ""):trim():lower()
+local function HandleSlash(input)
+    input = ((input or ""):gsub("^%s+", ""):gsub("%s+$", "")):lower()
     if input == "" then
-        if addon.OpenOptionsDialog then
-            addon.OpenOptionsDialog()
-        end
+        addonTable.OpenOptions()
     elseif input == "test" then
-        addon:TestAlarm()
+        TriggerAlarm()
     elseif input == "toggle" then
-        addon:ToggleEnabled()
+        SetEnabled(not db.enabled)
+        Print(db.enabled and "Low HP alarm enabled." or "Low HP alarm disabled.")
     else
-        addon:Print("Commands: /hpalarm, /hpalarm test, /hpalarm toggle")
+        Print("Commands: /hpalarm, /hpalarm test, /hpalarm toggle")
     end
 end
 
-addon:RegisterChatCommand("hpalarm", handleSlash)
-addon:RegisterChatCommand("hpa", handleSlash)
+SLASH_BEARSHPALARM1 = "/hpalarm"
+SLASH_BEARSHPALARM2 = "/hpa"
+SlashCmdList["BEARSHPALARM"] = HandleSlash
+
+addonTable.TestAlarm = TriggerAlarm
+addonTable.SetEnabled = SetEnabled
+addonTable.SetMinimapShown = function(shown)
+    db.minimap.hide = not shown
+    UpdateMinimapButton()
+end
+addonTable.THRESHOLD_MIN = THRESHOLD_MIN
+addonTable.THRESHOLD_MAX = THRESHOLD_MAX
+addonTable.GetThreshold = GetThreshold
+
+eventFrame = CreateFrame("Frame")
+eventFrame:RegisterEvent("ADDON_LOADED")
+eventFrame:RegisterEvent("PLAYER_LOGIN")
+eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
+eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+eventFrame:SetScript("OnEvent", function(_, event, arg1)
+    if event == "ADDON_LOADED" then
+        if arg1 == addonName then
+            BearsHPAlarmDB = BearsHPAlarmDB or {}
+            db = BearsHPAlarmDB
+            ApplyDefaults(db, DEFAULTS)
+            addonTable.db = db
+        end
+    elseif event == "PLAYER_LOGIN" then
+        CreateMinimapButton()
+        if InCombat() then
+            StartHealthTracking()
+        end
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        StartHealthTracking()
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        StopHealthTracking()
+    elseif event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
+        CheckHealth()
+    end
+end)
