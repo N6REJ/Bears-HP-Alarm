@@ -1,5 +1,9 @@
 # Bears HP Alarm
 
+## Unreleased
+
+- feat: the red tint is a vignette around the edges of the screen, so the middle stays clear.
+
 ## 2026.12.30.2
 
 - feat: pulsing red screen tint in combat when your health is at or below the threshold (10-50%, default 30%). The tint is drawn by the game from a health curve, so it works on Forever, where health is hidden from addons in combat.

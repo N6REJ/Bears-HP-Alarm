@@ -136,10 +136,31 @@ local function EnsureFlashFrame()
 
     local pulse = CreateFrame("Frame", nil, flashFrame)
     pulse:SetAllPoints(flashFrame)
-    local tex = pulse:CreateTexture(nil, "BACKGROUND")
-    tex:SetAllPoints()
-    tex:SetTexture("Interface\\Buttons\\WHITE8X8")
-    tex:SetVertexColor(1, 0, 0)
+
+    -- Four edge strips, each a red gradient fading from the screen edge to clear
+    -- inward, so the middle of the screen stays untinted.
+    local sideWidth = UIParent:GetWidth() * 0.3
+    local edgeHeight = UIParent:GetHeight() * 0.35
+    local function Edge(anchorA, anchorB, size, isWidth, orientation, minAlpha, maxAlpha)
+        local tex = pulse:CreateTexture(nil, "BACKGROUND")
+        tex:SetTexture("Interface\\Buttons\\WHITE8X8")
+        tex:SetPoint(anchorA)
+        tex:SetPoint(anchorB)
+        if isWidth then
+            tex:SetWidth(size)
+        else
+            tex:SetHeight(size)
+        end
+        if tex.SetGradientAlpha then
+            tex:SetGradientAlpha(orientation, 1, 0, 0, minAlpha, 1, 0, 0, maxAlpha)
+        elseif tex.SetGradient and CreateColor then
+            tex:SetGradient(orientation, CreateColor(1, 0, 0, minAlpha), CreateColor(1, 0, 0, maxAlpha))
+        end
+    end
+    Edge("TOPLEFT", "TOPRIGHT", edgeHeight, false, "VERTICAL", 0, 1)
+    Edge("BOTTOMLEFT", "BOTTOMRIGHT", edgeHeight, false, "VERTICAL", 1, 0)
+    Edge("TOPLEFT", "BOTTOMLEFT", sideWidth, true, "HORIZONTAL", 1, 0)
+    Edge("TOPRIGHT", "BOTTOMRIGHT", sideWidth, true, "HORIZONTAL", 0, 1)
 
     local group = pulse:CreateAnimationGroup()
     local fade = group:CreateAnimation("Alpha")
