@@ -10,7 +10,7 @@ Low HP alarm for World of Warcraft. Plays a warning sound during combat when you
 - Flashes the screen red when the alarm sounds (can be turned off in options).
 - Fires once per drop. It re-arms after health rises 5% above the threshold, and after each combat.
 - Entering combat while already below the threshold sounds the alarm right away.
-- Options panel with an enable toggle, a threshold setting you adjust with − and + (10-50%, default 30%), a minimap button toggle, and a Test button.
+- Options panel with an enable toggle, a threshold slider (10-50%, default 30%), a minimap button toggle, and a Test button.
 - Movable minimap button: left-click opens options, right-click turns the alarm on or off, and drag moves it around the minimap.
 
 ## Commands

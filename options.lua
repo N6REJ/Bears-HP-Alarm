@@ -4,14 +4,14 @@ local PANEL_NAME = "BearsHPAlarmOptionsFrame"
 
 local panel
 local enabledCheck, flashCheck, minimapCheck
-local thresholdText
+local thresholdSlider, thresholdText
 local refreshing = false
 
 local function SetThreshold(value)
     local db = addonTable.db
-    value = math.min(addonTable.THRESHOLD_MAX, math.max(addonTable.THRESHOLD_MIN, value))
+    value = math.min(addonTable.THRESHOLD_MAX, math.max(addonTable.THRESHOLD_MIN, math.floor(value + 0.5)))
     db.threshold = value
-    thresholdText:SetText(value .. "%")
+    thresholdText:SetText("Alarm at or below: " .. value .. "%")
 end
 
 local function Refresh()
@@ -20,7 +20,8 @@ local function Refresh()
     enabledCheck:SetChecked(db.enabled)
     flashCheck:SetChecked(db.screenFlash)
     minimapCheck:SetChecked(not db.minimap.hide)
-    thresholdText:SetText(addonTable.GetThreshold() .. "%")
+    thresholdSlider:SetValue(addonTable.GetThreshold())
+    thresholdText:SetText("Alarm at or below: " .. addonTable.GetThreshold() .. "%")
     refreshing = false
 end
 
@@ -40,6 +41,40 @@ local function CreateCheckbox(parent, label, x, y, onChange)
     end
     cb.Text:SetText(label)
     return cb
+end
+
+local function CreateThresholdSlider(parent)
+    local slider = CreateFrame("Slider", "BearsHPAlarmThresholdSlider", parent, "BackdropTemplate")
+    slider:SetOrientation("HORIZONTAL")
+    slider:SetHeight(17)
+    slider:SetWidth(284)
+    slider:SetHitRectInsets(0, 0, -10, 0)
+    slider:SetBackdrop({
+        bgFile = "Interface\\Buttons\\UI-SliderBar-Background",
+        edgeFile = "Interface\\Buttons\\UI-SliderBar-Border",
+        tile = true, tileSize = 8, edgeSize = 8,
+        insets = { left = 3, right = 3, top = 6, bottom = 6 },
+    })
+    slider:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+    slider:SetMinMaxValues(addonTable.THRESHOLD_MIN, addonTable.THRESHOLD_MAX)
+    slider:SetValueStep(1)
+    slider:SetObeyStepOnDrag(true)
+    slider:SetValue(addonTable.GetThreshold())
+    slider:SetScript("OnValueChanged", function(_, value)
+        if not refreshing then
+            SetThreshold(value)
+        end
+    end)
+
+    local low = slider:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    low:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", 2, 3)
+    low:SetText(addonTable.THRESHOLD_MIN .. "%")
+
+    local high = slider:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    high:SetPoint("TOPRIGHT", slider, "BOTTOMRIGHT", -2, 3)
+    high:SetText(addonTable.THRESHOLD_MAX .. "%")
+
+    return slider
 end
 
 local function CreatePanel()
@@ -68,44 +103,21 @@ local function CreatePanel()
     local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -4, -4)
 
-    enabledCheck = CreateCheckbox(panel, "Enable alarm", 24, -48, function(value)
+    enabledCheck = CreateCheckbox(panel, "Enable alarm", 24, -44, function(value)
         addonTable.SetEnabled(value)
     end)
 
-    local thresholdLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    thresholdLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", 28, -92)
-    thresholdLabel:SetText("Alarm at or below:")
+    thresholdText = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    thresholdText:SetPoint("TOPLEFT", panel, "TOPLEFT", 28, -86)
 
-    local minus = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    minus:SetSize(28, 22)
-    minus:SetPoint("TOPLEFT", panel, "TOPLEFT", 200, -88)
-    minus:SetText("-")
-    minus:SetScript("OnClick", function()
-        SetThreshold(addonTable.GetThreshold() - 1)
-    end)
+    thresholdSlider = CreateThresholdSlider(panel)
+    thresholdSlider:SetPoint("TOPLEFT", panel, "TOPLEFT", 28, -112)
 
-    thresholdText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    thresholdText:SetPoint("LEFT", minus, "RIGHT", 10, 0)
-    thresholdText:SetWidth(40)
-    thresholdText:SetJustifyH("CENTER")
-
-    local plus = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    plus:SetSize(28, 22)
-    plus:SetPoint("LEFT", thresholdText, "RIGHT", 10, 0)
-    plus:SetText("+")
-    plus:SetScript("OnClick", function()
-        SetThreshold(addonTable.GetThreshold() + 1)
-    end)
-
-    local range = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    range:SetPoint("TOPLEFT", panel, "TOPLEFT", 28, -118)
-    range:SetText(addonTable.THRESHOLD_MIN .. "% to " .. addonTable.THRESHOLD_MAX .. "%, default 30%")
-
-    flashCheck = CreateCheckbox(panel, "Screen flash", 24, -144, function(value)
+    flashCheck = CreateCheckbox(panel, "Screen flash", 24, -150, function(value)
         addonTable.db.screenFlash = value
     end)
 
-    minimapCheck = CreateCheckbox(panel, "Show minimap button", 24, -170, function(value)
+    minimapCheck = CreateCheckbox(panel, "Show minimap button", 24, -176, function(value)
         addonTable.SetMinimapShown(value)
     end)
 
