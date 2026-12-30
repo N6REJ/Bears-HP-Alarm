@@ -14,9 +14,7 @@ local ICON_FILE = "Interface\\AddOns\\" .. addonName .. "\\Media\\hp-alarm-icon.
 
 local FLASH_PEAK_ALPHA = 0.45
 local FLASH_TEST_DURATION = 3
-local VIGNETTE_STEPS = 6
-local VIGNETTE_SIDE = 0.18
-local VIGNETTE_TOP = 0.2
+local VIGNETTE_FILE = "Interface\\AddOns\\" .. addonName .. "\\Media\\hp-vignette.tga"
 
 local DEBUG_MAX_LINES = 300
 
@@ -140,34 +138,11 @@ local function EnsureFlashFrame()
     local pulse = CreateFrame("Frame", nil, flashFrame)
     pulse:SetAllPoints(flashFrame)
 
-    -- Stepped vignette: concentric bands of solid red, outer bands strongest,
-    -- inner bands fainter. Nothing is drawn in the middle, so it stays clear.
-    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-    local function Strip(anchorA, ax, ay, anchorB, bx, by, w, h, alpha)
-        local tex = pulse:CreateTexture(nil, "BACKGROUND")
-        tex:SetTexture("Interface\\Buttons\\WHITE8X8")
-        tex:SetVertexColor(1, 0, 0)
-        tex:SetAlpha(alpha)
-        tex:SetPoint(anchorA, pulse, anchorA, ax, ay)
-        tex:SetPoint(anchorB, pulse, anchorB, bx, by)
-        if w then
-            tex:SetWidth(w)
-        end
-        if h then
-            tex:SetHeight(h)
-        end
-    end
-    for i = 1, VIGNETTE_STEPS do
-        local outerX = width * VIGNETTE_SIDE * (i - 1) / VIGNETTE_STEPS
-        local innerX = width * VIGNETTE_SIDE * i / VIGNETTE_STEPS
-        local outerY = height * VIGNETTE_TOP * (i - 1) / VIGNETTE_STEPS
-        local innerY = height * VIGNETTE_TOP * i / VIGNETTE_STEPS
-        local alpha = (VIGNETTE_STEPS - i + 1) / VIGNETTE_STEPS
-        Strip("TOPLEFT", 0, -outerY, "TOPRIGHT", 0, -outerY, nil, innerY - outerY, alpha)
-        Strip("BOTTOMLEFT", 0, outerY, "BOTTOMRIGHT", 0, outerY, nil, innerY - outerY, alpha)
-        Strip("TOPLEFT", outerX, 0, "BOTTOMLEFT", outerX, 0, innerX - outerX, nil, alpha)
-        Strip("TOPRIGHT", -outerX, 0, "BOTTOMRIGHT", -outerX, 0, innerX - outerX, nil, alpha)
-    end
+    -- Radial vignette texture: clear in the middle, red at the edges.
+    local vignette = pulse:CreateTexture(nil, "BACKGROUND")
+    vignette:SetAllPoints()
+    vignette:SetTexture(VIGNETTE_FILE)
+    vignette:SetVertexColor(1, 0, 0)
 
     local group = pulse:CreateAnimationGroup()
     local fade = group:CreateAnimation("Alpha")
