@@ -6,7 +6,6 @@
 [![GitHub release](https://img.shields.io/github/release/N6REJ/Bears-HP-Alarm.svg)](https://GitHub.com/N6REJ/Bears-HP-Alarm/releases/)
 
 ![Supports](https://img.shields.io/badge/Supports-Forever-0B68D7)
-![Ready for](https://img.shields.io/badge/Ready_for-Forever-darkgreen)
 [![curse](https://img.shields.io/badge/Curseforge_Project_ID:-1919128-purple)](https://www.curseforge.com/wow/addons/bears-hp-alarm)
 
 A low HP warning for World of Warcraft. In combat, the screen pulses red when your health drops to a set percentage. The default is 30%.
