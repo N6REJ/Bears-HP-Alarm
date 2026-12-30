@@ -139,8 +139,8 @@ local function EnsureFlashFrame()
 
     -- Four edge strips, each a red gradient fading from the screen edge to clear
     -- inward, so the middle of the screen stays untinted.
-    local sideWidth = UIParent:GetWidth() * 0.3
-    local edgeHeight = UIParent:GetHeight() * 0.35
+    local sideWidth = UIParent:GetWidth() * 0.18
+    local edgeHeight = UIParent:GetHeight() * 0.2
     local function Edge(anchorA, anchorB, size, isWidth, orientation, minAlpha, maxAlpha)
         local tex = pulse:CreateTexture(nil, "BACKGROUND")
         tex:SetTexture("Interface\\Buttons\\WHITE8X8")
