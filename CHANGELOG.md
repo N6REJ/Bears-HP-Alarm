@@ -1,8 +1,9 @@
 # Bears HP Alarm
 
-## Unreleased
+## 2026.12.30.3
 
-- feat: the red tint is a vignette around the edges of the screen, so the middle stays clear.
+- feat: the red tint is a soft radial vignette around the edges of the screen, so the middle stays clear. It pulses in combat.
+- chore: Forever only. Retail (interface 120105) is removed from the TOC and the docs.
 
 ## 2026.12.30.2
 

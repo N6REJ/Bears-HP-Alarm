@@ -1,6 +1,6 @@
 # Bears-HP-Alarm
 
-[![WoW Version](https://img.shields.io/badge/WoW-Forever%20%26%20Retail-darkgreen)](https://worldofwarcraft.blizzard.com/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![GitHub](https://img.shields.io/badge/GitHub-Source-blue?logo=github)](https://github.com/N6REJ/Bears-HP-Alarm) [![CurseForge Project](https://img.shields.io/badge/CurseForge-Project%20Page-orange?logo=curseforge)](https://www.curseforge.com/wow/addons/bears-hp-alarm) [![CurseForge Downloads](https://img.shields.io/curseforge/dt/1919128?logo=curseforge&label=CurseForge%20Downloads)](https://www.curseforge.com/wow/addons/bears-hp-alarm) [![CurseForge Version](https://img.shields.io/curseforge/v/1919128?logo=curseforge&label=CurseForge%20Version)](https://www.curseforge.com/wow/addons/bears-hp-alarm)
+[![WoW Version](https://img.shields.io/badge/WoW-Forever-darkgreen)](https://worldofwarcraft.blizzard.com/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![GitHub](https://img.shields.io/badge/GitHub-Source-blue?logo=github)](https://github.com/N6REJ/Bears-HP-Alarm) [![CurseForge Project](https://img.shields.io/badge/CurseForge-Project%20Page-orange?logo=curseforge)](https://www.curseforge.com/wow/addons/bears-hp-alarm) [![CurseForge Downloads](https://img.shields.io/curseforge/dt/1919128?logo=curseforge&label=CurseForge%20Downloads)](https://www.curseforge.com/wow/addons/bears-hp-alarm) [![CurseForge Version](https://img.shields.io/curseforge/v/1919128?logo=curseforge&label=CurseForge%20Version)](https://www.curseforge.com/wow/addons/bears-hp-alarm)
 
 A low HP warning for World of Warcraft. In combat, the screen pulses red when your health drops to a set percentage. The default is 30%.
 
@@ -26,8 +26,7 @@ Forever hides your health from addons in combat. The addon can't read the health
 
 ## Supported clients
 
-- World of Warcraft: Forever (interface 16001), the primary target
-- Retail (interface 120105), supported
+- World of Warcraft: Forever (interface 16001)
 
 ## Installation
 
