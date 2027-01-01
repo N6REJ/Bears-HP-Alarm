@@ -3,50 +3,51 @@
   "owner": "N6REJ",
   "repo": "Bears-HP-Alarm",
   "visibility": "public",
-  "generatedAt": "2026-12-31T05:28:11.638Z",
+  "generatedAt": "2027-01-01T05:49:31.950Z",
   "stats": {
     "total": 13,
-    "day": 13,
+    "day": 0,
     "week": 13,
-    "month": 13,
-    "year": 13
+    "month": 0,
+    "year": 0
   },
   "partial": {
     "day": false,
     "week": true,
-    "month": true,
-    "year": true
+    "month": false,
+    "year": false
   },
   "periods": {
     "day": {
-      "start": "2026-12-31",
-      "end": "2026-12-31",
-      "label": "2026-12-31"
+      "start": "2027-01-01",
+      "end": "2027-01-01",
+      "label": "2027-01-01"
     },
     "week": {
       "start": "2026-12-28",
       "end": "2027-01-03",
-      "label": "2026-W53"
+      "label": "2027-W53"
     },
     "month": {
-      "start": "2026-12-01",
-      "end": "2026-12-31",
-      "label": "Dec 2026"
+      "start": "2027-01-01",
+      "end": "2027-01-31",
+      "label": "Jan 2027"
     },
     "year": {
-      "start": "2026-01-01",
-      "end": "2026-12-31",
-      "label": "2026"
+      "start": "2027-01-01",
+      "end": "2027-12-31",
+      "label": "2027"
     }
   },
   "snapshots": {
     "windowDays": 365,
-    "count": 2,
+    "count": 3,
     "firstDate": "2026-12-30",
-    "lastDate": "2026-12-31",
+    "lastDate": "2027-01-01",
     "series": {
       "2026-12-30": 0,
-      "2026-12-31": 13
+      "2026-12-31": 13,
+      "2027-01-01": 13
     }
   },
   "profile": {
