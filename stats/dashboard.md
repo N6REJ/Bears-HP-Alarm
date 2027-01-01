@@ -41,21 +41,21 @@ Charts are generated on the first run. Customize them freely; only the data tabl
 | Metric | Value |
 |---|---|
 | Total | 13 |
-| Day | 13 |
+| Day | 0 |
 | Week | 13 (partial) |
-| Month | 13 (partial) |
-| Year | 13 (partial) |
+| Month | 0 |
+| Year | 0 |
 
 | Field | Value |
 |---|---|
 | Repository | `N6REJ/Bears-HP-Alarm` |
 | CurseForge mod id | `1919128` |
 | Update mode | daily |
-| Period | week `2026-W53`, month `Dec 2026`, year `2026` |
+| Period | week `2027-W53`, month `Jan 2027`, year `2027` |
 | Window | 365 days |
-| Snapshots | 2 |
-| Partial | week, month, year |
-| Generated at | `2026-12-31T05:28:11.638Z` |
+| Snapshots | 3 |
+| Partial | week |
+| Generated at | `2027-01-01T05:49:31.950Z` |
 
 Source data: [`stats/downloads.json`](https://raw.githubusercontent.com/N6REJ/Bears-HP-Alarm/main/stats/downloads.json)
 
