@@ -40,11 +40,11 @@ Charts are generated on the first run. Customize them freely; only the data tabl
 
 | Metric | Value |
 |---|---|
-| Total | 13 |
-| Day | 0 |
-| Week | 13 (partial) |
-| Month | 0 |
-| Year | 0 |
+| Total | 14 |
+| Day | 1 |
+| Week | 14 (partial) |
+| Month | 1 |
+| Year | 1 |
 
 | Field | Value |
 |---|---|
@@ -53,9 +53,9 @@ Charts are generated on the first run. Customize them freely; only the data tabl
 | Update mode | daily |
 | Period | week `2027-W53`, month `Jan 2027`, year `2027` |
 | Window | 365 days |
-| Snapshots | 3 |
+| Snapshots | 4 |
 | Partial | week |
-| Generated at | `2027-01-01T05:49:31.950Z` |
+| Generated at | `2027-01-02T05:16:14.017Z` |
 
 Source data: [`stats/downloads.json`](https://raw.githubusercontent.com/N6REJ/Bears-HP-Alarm/main/stats/downloads.json)
 
